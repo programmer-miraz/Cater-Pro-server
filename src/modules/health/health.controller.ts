@@ -1,8 +1,10 @@
+import type { Request, Response } from "express";
 import { isConnected } from "../../db/mongo.js";
-import { sendSuccess } from "../../utils/response.js";
 
-export function getHealth(req, res) {
-  return sendSuccess(res, {
+export function getHealth(_req: Request, res: Response): void {
+  res.status(200).json({
+    success: true,
+    message: "OK",
     data: {
       status: "ok",
       mongo: isConnected() ? "connected" : "disconnected",

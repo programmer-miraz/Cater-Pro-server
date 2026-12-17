@@ -1,11 +1,11 @@
 import cors from "cors";
-import express from "express";
-import { config } from "./config/index.js";
+import express, { type Request, type Response } from "express";
+import { config } from "./config.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
-import { requestLogger } from "./middlewares/request-logger.js";
-import modules from "./modules/index.js";
+import healthRoutes from "./modules/health/health.routes.js";
 
+// Express app-ta aikhane banai. Server start/shutdown server.ts-e.
 export function createApp() {
   const app = express();
 
@@ -13,9 +13,7 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
 
-  if (config.env === "development") app.use(requestLogger);
-
-  app.get("/", (req, res) => {
+  app.get("/", (_req: Request, res: Response) => {
     res.json({
       success: true,
       message: "Cate-Pro API is running",
@@ -23,7 +21,7 @@ export function createApp() {
     });
   });
 
-  app.use(config.apiPrefix, modules);
+  app.use(`${config.apiPrefix}/health`, healthRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,16 +1,18 @@
+import type { Server } from "node:http";
 import { createApp } from "./app.js";
-import { config } from "./config/index.js";
+import { config } from "./config.js";
 import { connectDB, disconnectDB } from "./db/mongo.js";
 
 const app = createApp();
-let server;
+let server: Server | undefined;
 
-async function start() {
+async function start(): Promise<void> {
   try {
     await connectDB();
     console.log("[db] MongoDB connected");
   } catch (error) {
-    console.warn(`[db] MongoDB connection failed: ${error.message}`);
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.warn(`[db] MongoDB connection failed: ${message}`);
     console.warn("[db] Server will start anyway; health endpoint will report 'disconnected'.");
   }
 
@@ -20,14 +22,23 @@ async function start() {
   });
 }
 
-async function shutdown(signal) {
+async function shutdown(signal: string): Promise<void> {
   console.log(`[server] ${signal} received, shutting down...`);
-  if (server) await new Promise((resolve) => server.close(resolve));
+
+  if (server) {
+    const activeServer = server;
+    await new Promise<void>((resolve) => activeServer.close(() => resolve()));
+  }
+
   await disconnectDB();
   process.exit(0);
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
 
-start();
+void start();

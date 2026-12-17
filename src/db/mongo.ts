@@ -1,12 +1,13 @@
-import { MongoClient } from "mongodb";
-import { config } from "../config/index.js";
+import { MongoClient, type Db } from "mongodb";
+import { config } from "../config.js";
 
-let client = null;
-let db = null;
-let connecting = null;
+// Ekta-i client. Bar bar naya client bananor dorkar nei.
+let client: MongoClient | undefined;
+let db: Db | undefined;
+let connecting: Promise<Db> | undefined;
 let connected = false;
 
-export async function connectDB() {
+export async function connectDB(): Promise<Db> {
   if (db) return db;
   if (connecting) return connecting;
 
@@ -25,26 +26,28 @@ export async function connectDB() {
   try {
     return await connecting;
   } catch (error) {
-    connecting = null;
+    connecting = undefined;
     throw error;
   }
 }
 
-export async function disconnectDB() {
+export async function disconnectDB(): Promise<void> {
   if (client) await client.close();
-  client = null;
-  db = null;
-  connecting = null;
+
+  client = undefined;
+  db = undefined;
+  connecting = undefined;
   connected = false;
 }
 
-export function getDb() {
+// Porer module-gulo database use korle ei function-ta call korbe.
+export function getDb(): Db {
   if (!db) {
     throw new Error("Database not initialized. Call connectDB() first.");
   }
   return db;
 }
 
-export function isConnected() {
+export function isConnected(): boolean {
   return connected;
 }

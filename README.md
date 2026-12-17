@@ -1,16 +1,23 @@
 # Cate-Pro API
 
-Express 5 + MongoDB দিয়ে বানানো **modular** backend scaffold (ESM)।
+Express 5 + MongoDB + TypeScript দিয়ে বানানো ছোট ও পরিষ্কার backend (ESM)।
 
 ## চালানো
 
 ```bash
 cp .env.example .env   # Windows: Copy-Item .env.example .env
 npm install
-npm run dev            # node --watch
-# বা
-npm start
+npm run dev            # tsx watch (auto restart)
 ```
+
+Production:
+
+```bash
+npm run build          # TypeScript → dist/
+npm start              # node dist/server.js
+```
+
+অন্য scripts: `npm run type-check` (tsc --noEmit)।
 
 - Root: `http://localhost:5000`
 - API base: `http://localhost:5000/api/v1`
@@ -22,35 +29,38 @@ MongoDB না চললেও server চলবে; health endpoint-এ `mongo: 
 
 ```
 src/
-├── config/        # environment variables (এক জায়গায়)
-├── db/            # MongoClient singleton, connect/disconnect
-├── middlewares/   # logger, 404, central error handler
-├── modules/       # ফিচার-ভিত্তিক মডিউল (নিচে দেখুন)
-└── utils/         # ApiError, asyncHandler, response helper
-├── app.js         # express app + global middleware + module mount
-└── server.js      # DB connect, listen, graceful shutdown
+├── config.ts            # environment variables এক জায়গায়
+├── db/
+│   └── mongo.ts         # MongoClient singleton, connect/disconnect
+├── middlewares/
+│   ├── error-handler.ts # global error handler (500)
+│   └── not-found.ts     # 404 JSON
+├── modules/
+│   └── health/
+│       ├── health.controller.ts
+│       └── health.routes.ts
+├── app.ts               # express app + middleware + routes
+└── server.ts            # DB connect, listen, graceful shutdown
 ```
 
 ## নতুন মডিউল যোগ করুন
 
-প্রতিটি মডিউল নিজের ফোল্ডারে থাকবে — **model / service / controller / routes / index**।
+প্রয়োজন হলে module-এর ভেতরে ফাইল বাড়ান — শুধু যা লাগবে:
 
 ```
 src/modules/<name>/
-├── <name>.model.js       # MongoDB collection/schema helpers
-├── <name>.service.js     # MongoDB querying + business logic
-├── <name>.controller.js  # req/res handling
-├── <name>.routes.js      # Router
-└── index.js              # route export
+├── <name>.controller.ts
+└── <name>.routes.ts
 ```
 
-তারপর দুিটা জায়গায় এডিট করুন:
+তারপর `src/app.ts`-এ import করে এক লাইন যোগ করুন:
 
-1. `src/modules/index.js` → import + `router.use("/<name>", <name>Routes)`
-2. (ঐচ্ছিক) `src/db/mongo.js` → collection/index setup, যদি প্রয়োজন হয়
+```ts
+app.use(`${config.apiPrefix}/<name>`, <name>Routes);
+```
 
-মডিউলের ভেতরের সব async controller `asyncHandler()` দিয়ে wrapped করলে error automatically `errorHandler`-এ চলে যাবে। Error ফেরত দিতে `ApiError.badRequest()`, `ApiError.notFound()` ইত্যাদি ব্যবহার করুন।
+## নোট
 
-## পরবর্তীতে
-
-আপনি বলুন কোন কোন মডিউল চাই (যেমন user, auth, category, menu-item, order) — সেই অনুযায়ী উপরের pattern-এ বানিয়ে দেব।
+- সব environment variable `.env`-এ থাকবে (`.env` gitignored)।
+- `.env.example`-এ শুধু placeholder — আসল credential কখনো commit করবেন না।
+- Error হলে Express 5 async controller-এর error নিজেই ধরে `errorHandler`-এ পাঠায়।

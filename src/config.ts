@@ -1,9 +1,10 @@
 import "dotenv/config";
 
-const toInt = (value, fallback) => {
+// Environment values co ek jaygay pore. Sab kichu .env theke ase.
+function toInt(value: string | undefined, fallback: number): number {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isFinite(parsed) ? parsed : fallback;
-};
+}
 
 export const config = Object.freeze({
   env: process.env.NODE_ENV ?? "development",
