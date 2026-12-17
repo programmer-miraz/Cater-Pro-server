@@ -1,0 +1,20 @@
+import "dotenv/config";
+
+const toInt = (value, fallback) => {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+export const config = Object.freeze({
+  env: process.env.NODE_ENV ?? "development",
+  port: toInt(process.env.PORT, 5000),
+  apiPrefix: "/api/v1",
+  mongo: {
+    uri: process.env.MONGO_DB_URI ?? "mongodb://127.0.0.1:27017",
+    dbName: process.env.DB_NAME ?? "cate-pro",
+    serverSelectionTimeoutMS: toInt(process.env.MONGO_SELECTION_TIMEOUT_MS, 5000),
+  },
+  cors: {
+    origin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
+  },
+});
