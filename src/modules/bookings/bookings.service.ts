@@ -208,6 +208,8 @@ export async function getMyStats(customerId: string) {
     completed: byStatus.completed ?? 0,
     cancelled: byStatus.cancelled ?? 0,
     rejected: byStatus.rejected ?? 0,
+    // Filter tab-e "koita pending, koita preparation" dekhano jonno sob status-er count।
+    statusCounts: byStatus,
     recentBookings,
   };
 }
