@@ -103,3 +103,190 @@ export async function listCategories(): Promise<string[]> {
   const values = await packages().distinct("category");
   return values.filter((value): value is string => typeof value === "string").sort();
 }
+
+// ================= Manager package management =================
+
+export type PackageInput = {
+  name?: unknown;
+  description?: unknown;
+  category?: unknown;
+  image?: unknown;
+  pricePerPerson?: unknown;
+  minGuests?: unknown;
+  menuItems?: unknown;
+  additionalInfo?: unknown;
+};
+
+type ValidatedPackage = {
+  name?: string;
+  description?: string;
+  category?: string;
+  image?: string;
+  pricePerPerson?: number;
+  minGuests?: number;
+  menuItems?: MenuItem[];
+  additionalInfo?: string;
+};
+
+function asText(value: unknown, field: string, maxLength: number): string {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw ApiError.badRequest(`${field} is required`);
+  }
+  const text = value.trim();
+  if (text.length > maxLength) {
+    throw ApiError.badRequest(`${field} must be at most ${maxLength} characters`);
+  }
+  return text;
+}
+
+function asOptionalText(value: unknown, field: string, maxLength: number): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string") throw ApiError.badRequest(`${field} must be text`);
+  const text = value.trim();
+  if (text === "") return undefined;
+  if (text.length > maxLength) {
+    throw ApiError.badRequest(`${field} must be at most ${maxLength} characters`);
+  }
+  return text;
+}
+
+function asPositiveNumber(value: unknown, field: string): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw ApiError.badRequest(`${field} must be a positive number`);
+  }
+  return parsed;
+}
+
+function asPositiveInt(value: unknown, field: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw ApiError.badRequest(`${field} must be a positive whole number`);
+  }
+  return parsed;
+}
+
+function asMenuItems(value: unknown): MenuItem[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw ApiError.badRequest("At least one menu item is required");
+  }
+
+  return value.map((raw, index) => {
+    if (!raw || typeof raw !== "object") {
+      throw ApiError.badRequest(`Menu item ${index + 1} is invalid`);
+    }
+    const item = raw as Record<string, unknown>;
+    return {
+      name: asText(item.name, `Menu item ${index + 1} name`, 120),
+      description: asOptionalText(item.description, `Menu item ${index + 1} description`, 300),
+      category: asOptionalText(item.category, `Menu item ${index + 1} category`, 60),
+      image: asOptionalText(item.image, `Menu item ${index + 1} image`, 500),
+    };
+  });
+}
+
+// Manager theke asha data validate kori - kono extra field database-e jay na.
+function validatePackageInput(input: PackageInput, partial = false): ValidatedPackage {
+  const data: ValidatedPackage = {};
+
+  const has = (key: keyof PackageInput) => input[key] !== undefined;
+
+  if (!partial || has("name")) data.name = asText(input.name, "Package name", 120);
+  if (!partial || has("description")) data.description = asText(input.description, "Description", 2000);
+  if (!partial || has("category")) data.category = asText(input.category, "Catering category", 100);
+  if (!partial || has("pricePerPerson")) data.pricePerPerson = asPositiveNumber(input.pricePerPerson, "Price per person");
+  if (!partial || has("minGuests")) data.minGuests = asPositiveInt(input.minGuests, "Minimum guest count");
+  if (!partial || has("menuItems")) data.menuItems = asMenuItems(input.menuItems);
+  if (!partial || has("image")) data.image = asOptionalText(input.image, "Package image", 500);
+  if (!partial || has("additionalInfo")) data.additionalInfo = asOptionalText(input.additionalInfo, "Additional information", 1000);
+
+  return data;
+}
+
+export async function createManagerPackage(managerId: string, input: PackageInput) {
+  const data = validatePackageInput(input);
+  const now = new Date();
+
+  const doc: CateringPackage = {
+    name: data.name as string,
+    description: data.description as string,
+    category: data.category as string,
+    image: data.image,
+    pricePerPerson: data.pricePerPerson as number,
+    minGuests: data.minGuests as number,
+    menuItems: data.menuItems as MenuItem[],
+    additionalInfo: data.additionalInfo,
+    // managerId shudhu verified token theke - frontend theke na.
+    managerId: new ObjectId(managerId),
+    visible: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const result = await packages().insertOne(doc);
+  return { ...doc, _id: result.insertedId };
+}
+
+export async function listManagerPackages(managerId: string) {
+  return packages()
+    .find({ managerId: new ObjectId(managerId) })
+    .sort({ createdAt: -1 })
+    .toArray();
+}
+
+// Ownership check: onner package hole 404 - tader data chere dei na.
+async function findOwnedPackage(managerId: string, packageId: string) {
+  if (!ObjectId.isValid(packageId)) throw ApiError.badRequest("Invalid package id");
+
+  const found = await packages().findOne({
+    _id: new ObjectId(packageId),
+    managerId: new ObjectId(managerId),
+  });
+
+  if (!found) throw ApiError.notFound("Package not found");
+  return found;
+}
+
+export async function getManagerPackage(managerId: string, packageId: string) {
+  return findOwnedPackage(managerId, packageId);
+}
+
+export async function updateManagerPackage(
+  managerId: string,
+  packageId: string,
+  input: PackageInput
+) {
+  await findOwnedPackage(managerId, packageId);
+
+  const data = validatePackageInput(input, true);
+  if (Object.keys(data).length === 0) {
+    throw ApiError.badRequest("No fields to update");
+  }
+
+  await packages().updateOne(
+    { _id: new ObjectId(packageId), managerId: new ObjectId(managerId) },
+    { $set: { ...data, updatedAt: new Date() } }
+  );
+
+  return getManagerPackage(managerId, packageId);
+}
+
+export async function deleteManagerPackage(managerId: string, packageId: string) {
+  const found = await findOwnedPackage(managerId, packageId);
+
+  // Booking history na nosto korte: booking thakle hard delete noy, hide kori.
+  const bookingCount = await getDb()
+    .collection("bookings")
+    .countDocuments({ packageId: found._id });
+
+  if (bookingCount > 0) {
+    await packages().updateOne(
+      { _id: found._id },
+      { $set: { visible: false, updatedAt: new Date() } }
+    );
+    return { deleted: false, archived: true, bookingCount };
+  }
+
+  await packages().deleteOne({ _id: found._id });
+  return { deleted: true, archived: false, bookingCount: 0 };
+}

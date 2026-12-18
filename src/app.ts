@@ -5,6 +5,7 @@ import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
 import bookingRoutes from "./modules/bookings/bookings.routes.js";
 import healthRoutes from "./modules/health/health.routes.js";
+import managerPackageRoutes from "./modules/packages/packages.manager.routes.js";
 import packageRoutes from "./modules/packages/packages.routes.js";
 
 // Express app-ta aikhane banai. Server start/shutdown server.ts-e.
@@ -25,6 +26,7 @@ export function createApp() {
 
   app.use(`${config.apiPrefix}/health`, healthRoutes);
   app.use(`${config.apiPrefix}/packages`, packageRoutes);
+  app.use(`${config.apiPrefix}/manager/packages`, managerPackageRoutes);
   app.use(`${config.apiPrefix}/bookings`, bookingRoutes);
 
   app.use(notFoundHandler);

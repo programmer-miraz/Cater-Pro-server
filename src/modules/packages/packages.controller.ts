@@ -1,6 +1,16 @@
 import type { Request, Response } from "express";
 
-import { listCategories, listPackages, getPackageById } from "./packages.service.js";
+import { ApiError } from "../../utils/api-error.js";
+import {
+  createManagerPackage,
+  deleteManagerPackage,
+  getManagerPackage,
+  getPackageById,
+  listCategories,
+  listManagerPackages,
+  listPackages,
+  updateManagerPackage,
+} from "./packages.service.js";
 
 function toNumber(value: unknown): number | undefined {
   if (typeof value !== "string" || value.trim() === "") return undefined;
@@ -42,4 +52,52 @@ export async function getCategories(_req: Request, res: Response) {
 export async function getPackage(req: Request, res: Response) {
   const found = await getPackageById(String(req.params.id));
   res.status(200).json({ success: true, message: "Package fetched", data: found });
+}
+
+// ================= Manager package handlers =================
+
+// requireAuth middleware user set kore - tai ekhane always thakbe.
+function currentManagerId(req: Request): string {
+  if (!req.authUser) throw ApiError.unauthorized();
+  return req.authUser.id;
+}
+
+// GET /api/v1/manager/packages
+export async function getManagerPackages(req: Request, res: Response) {
+  const items = await listManagerPackages(currentManagerId(req));
+  res.status(200).json({ success: true, message: "Your packages fetched", data: items });
+}
+
+// POST /api/v1/manager/packages
+export async function createManagerPackageHandler(req: Request, res: Response) {
+  const created = await createManagerPackage(currentManagerId(req), req.body ?? {});
+  res.status(201).json({ success: true, message: "Package created", data: created });
+}
+
+// GET /api/v1/manager/packages/:id
+export async function getManagerPackageHandler(req: Request, res: Response) {
+  const found = await getManagerPackage(currentManagerId(req), String(req.params.id));
+  res.status(200).json({ success: true, message: "Package fetched", data: found });
+}
+
+// PATCH /api/v1/manager/packages/:id
+export async function updateManagerPackageHandler(req: Request, res: Response) {
+  const updated = await updateManagerPackage(
+    currentManagerId(req),
+    String(req.params.id),
+    req.body ?? {}
+  );
+  res.status(200).json({ success: true, message: "Package updated", data: updated });
+}
+
+// DELETE /api/v1/manager/packages/:id
+export async function deleteManagerPackageHandler(req: Request, res: Response) {
+  const result = await deleteManagerPackage(currentManagerId(req), String(req.params.id));
+  res.status(200).json({
+    success: true,
+    message: result.archived
+      ? "Package has bookings, so it was archived (hidden) instead of deleted"
+      : "Package deleted",
+    data: result,
+  });
 }
