@@ -224,7 +224,7 @@ const MANAGER_TRANSITIONS: Record<string, BookingStatus[]> = {
 };
 
 // Manager-er package id gulo - ei package-e asha booking-i tar.
-async function getManagerPackageIds(managerId: string) {
+export async function getManagerPackageIds(managerId: string) {
   const owned = await getDb()
     .collection("packages")
     .find({ managerId: new ObjectId(managerId) })
@@ -239,7 +239,7 @@ export type BookingWithCustomer = Booking & {
 };
 
 // Booking-er sathe customer-er nam/email jog kori (manager page-e dekhanor jonno).
-async function attachCustomerInfo(
+export async function attachCustomerInfo(
   items: WithId<Booking>[]
 ): Promise<BookingWithCustomer[]> {
   const customerIds = [...new Set(items.map((b) => String(b.customerId)))]
