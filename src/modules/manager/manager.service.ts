@@ -7,6 +7,8 @@ import {
   type Booking,
   type BookingStatus,
 } from "../bookings/bookings.service.js";
+// Transaction type payment module theke ashe - ek-i shape duijaygay.
+import type { Transaction } from "../payments/payments.service.js";
 
 // Manager-er dashboard overview - sob number asol MongoDB theke.
 export async function getManagerOverview(managerId: string) {
@@ -46,16 +48,7 @@ export async function getManagerOverview(managerId: string) {
   };
 }
 
-// Transaction collection-er shape - payment module pore ei structure-e likhbe.
-export type Transaction = {
-  bookingId: ObjectId;
-  customerId: ObjectId;
-  transactionId: string;
-  amount: number;
-  method: string;
-  status: "pending" | "paid" | "failed" | "refunded";
-  createdAt: Date;
-};
+
 
 // Manager-er nijer booking-er transaction gulo - read only।
 // Payment system ekhono nei, tai collection khali hole khali list-i ashe.

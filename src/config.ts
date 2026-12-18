@@ -20,4 +20,12 @@ export const config = Object.freeze({
   },
   // Better Auth server - JWT verify korar jonno JWKS ekhane theke ashe.
   betterAuthUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  // Frontend URL - Stripe success/cancel redirect ei base theke banai.
+  clientUrl:
+    process.env.CLIENT_URL ?? process.env.CORS_ORIGIN ?? "http://localhost:3000",
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY ?? "",
+    // Stripe BDT support kore na - tai default USD. Chaile .env-e STRIPE_CURRENCY set koro.
+    currency: process.env.STRIPE_CURRENCY ?? "usd",
+  },
 });
