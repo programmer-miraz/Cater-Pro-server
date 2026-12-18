@@ -112,8 +112,25 @@ export async function getPackageById(id: string) {
 }
 
 export async function listCategories(): Promise<string[]> {
-  const values = await packages().distinct("category");
-  return values.filter((value): value is string => typeof value === "string").sort();
+  // Dui jaygay theke: package-e thaka purono category + admin-er created categories।
+  const [packageValues, categoryDocs] = await Promise.all([
+    packages().distinct("category"),
+    getDb()
+      .collection<{ name?: string }>("categories")
+      .find()
+      .project({ name: 1 })
+      .toArray(),
+  ]);
+
+  const names = new Set<string>();
+  for (const value of packageValues) {
+    if (typeof value === "string" && value) names.add(value);
+  }
+  for (const doc of categoryDocs) {
+    if (doc.name) names.add(doc.name);
+  }
+
+  return [...names].sort();
 }
 
 // ================= Manager package management =================
