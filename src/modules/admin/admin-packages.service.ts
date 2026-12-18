@@ -71,13 +71,20 @@ export async function listAdminPackages(params: AdminPackageQuery) {
   };
   const sort = sortOptions[params.sort ?? "newest"] ?? sortOptions.newest;
 
-  const total = await packages().countDocuments(filter);
-  const items = await packages()
-    .find(filter)
-    .sort(sort)
-    .skip((params.page - 1) * params.limit)
-    .limit(params.limit)
-    .toArray();
+  const [total, items, allCount, pendingCount, approvedCount, rejectedCount] = await Promise.all([
+    packages().countDocuments(filter),
+    packages()
+      .find(filter)
+      .sort(sort)
+      .skip((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .toArray(),
+    // Filter tab gulote dekhano count - shob package-er upor।
+    packages().countDocuments({}),
+    packages().countDocuments({ approvalStatus: "pending" }),
+    packages().countDocuments({ $or: [{ approvalStatus: "approved" }, { approvalStatus: { $exists: false } }] }),
+    packages().countDocuments({ approvalStatus: "rejected" }),
+  ]);
 
   return {
     items: await attachManagerInfo(items),
@@ -86,6 +93,12 @@ export async function listAdminPackages(params: AdminPackageQuery) {
       page: params.page,
       limit: params.limit,
       totalPages: Math.max(1, Math.ceil(total / params.limit)),
+      counts: {
+        all: allCount,
+        pending: pendingCount,
+        approved: approvedCount,
+        rejected: rejectedCount,
+      },
     },
   };
 }
