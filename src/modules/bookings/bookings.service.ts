@@ -1,4 +1,4 @@
-import { ObjectId, type Filter } from "mongodb";
+import { ObjectId, type Filter, type WithId } from "mongodb";
 
 import { getDb } from "../../db/mongo.js";
 import { ApiError } from "../../utils/api-error.js";
@@ -210,4 +210,139 @@ export async function getMyStats(customerId: string) {
     rejected: byStatus.rejected ?? 0,
     recentBookings,
   };
+}
+
+// ================= Manager booking management =================
+
+// Assignment-er lifecycle: kon status theke kon status-e jawa jay.
+// Manager shudhu ei transition gulo korte parbe.
+const MANAGER_TRANSITIONS: Record<string, BookingStatus[]> = {
+  pending: ["confirmed", "rejected"],
+  confirmed: ["preparation"],
+  preparation: ["in_progress"],
+  in_progress: ["completed"],
+};
+
+// Manager-er package id gulo - ei package-e asha booking-i tar.
+async function getManagerPackageIds(managerId: string) {
+  const owned = await getDb()
+    .collection("packages")
+    .find({ managerId: new ObjectId(managerId) })
+    .project({ _id: 1 })
+    .toArray();
+
+  return owned.map((pkg) => pkg._id);
+}
+
+export type BookingWithCustomer = Booking & {
+  customer: { name: string; email: string } | null;
+};
+
+// Booking-er sathe customer-er nam/email jog kori (manager page-e dekhanor jonno).
+async function attachCustomerInfo(
+  items: WithId<Booking>[]
+): Promise<BookingWithCustomer[]> {
+  const customerIds = [...new Set(items.map((b) => String(b.customerId)))]
+    .filter((id) => ObjectId.isValid(id))
+    .map((id) => new ObjectId(id));
+
+  const customers = await getDb()
+    .collection<{ _id: ObjectId; name?: string; email?: string }>("user")
+    .find({ _id: { $in: customerIds } })
+    .project({ name: 1, email: 1 })
+    .toArray();
+
+  const byId = new Map(
+    customers.map((c) => [String(c._id), { name: c.name ?? "", email: c.email ?? "" }])
+  );
+
+  return items.map((booking) => ({
+    ...booking,
+    customer: byId.get(String(booking.customerId)) ?? null,
+  }));
+}
+
+// Event lifecycle-er status gulo (pending/cancelled/rejected bade).
+const EVENT_STATUSES: BookingStatus[] = ["confirmed", "preparation", "in_progress", "completed"];
+
+export async function listManagerBookings(
+  managerId: string,
+  params: { status?: string; eventsOnly?: boolean; page: number; limit: number }
+) {
+  const packageIds = await getManagerPackageIds(managerId);
+
+  const filter: Filter<Booking> = { packageId: { $in: packageIds } };
+  if (params.eventsOnly) {
+    filter.status = { $in: EVENT_STATUSES };
+  } else if (params.status) {
+    filter.status = params.status as BookingStatus;
+  }
+
+  const total = await bookings().countDocuments(filter);
+  const items = await bookings()
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .skip((params.page - 1) * params.limit)
+    .limit(params.limit)
+    .toArray();
+
+  return {
+    items: await attachCustomerInfo(items),
+    meta: {
+      total,
+      page: params.page,
+      limit: params.limit,
+      totalPages: Math.max(1, Math.ceil(total / params.limit)),
+    },
+  };
+}
+
+// Booking-er package-ta ei manager-er kina seta check kori.
+// Na hole 404 - onno manager-er booking chere dei na.
+async function findManagerBooking(managerId: string, bookingId: string) {
+  if (!ObjectId.isValid(bookingId)) throw ApiError.badRequest("Invalid booking id");
+
+  const booking = await bookings().findOne({ _id: new ObjectId(bookingId) });
+  if (!booking) throw ApiError.notFound("Booking not found");
+
+  const pkg = await getDb()
+    .collection("packages")
+    .findOne({ _id: booking.packageId }, { projection: { managerId: 1 } });
+
+  if (!pkg?.managerId || String(pkg.managerId) !== managerId) {
+    throw ApiError.notFound("Booking not found");
+  }
+
+  return booking;
+}
+
+export async function getManagerBooking(managerId: string, bookingId: string) {
+  const booking = await findManagerBooking(managerId, bookingId);
+  return (await attachCustomerInfo([booking]))[0];
+}
+
+// Accept/reject ar event progress - sob ek-i jayga theke valid transition diye.
+export async function updateManagerBookingStatus(
+  managerId: string,
+  bookingId: string,
+  targetStatus: unknown
+) {
+  const booking = await findManagerBooking(managerId, bookingId);
+
+  const status = typeof targetStatus === "string" ? targetStatus : "";
+  const allowed = MANAGER_TRANSITIONS[booking.status] ?? [];
+
+  if (!allowed.includes(status as BookingStatus)) {
+    throw ApiError.badRequest(
+      `Cannot change booking status from "${booking.status}" to "${status || "unknown"}"`
+    );
+  }
+
+  // paymentStatus ei function kokhono chhoy na - payment alada module-er kaj.
+  await bookings().updateOne(
+    { _id: booking._id },
+    { $set: { status: status as BookingStatus, updatedAt: new Date() } }
+  );
+
+  return { ...booking, status: status as BookingStatus };
 }

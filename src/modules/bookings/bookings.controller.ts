@@ -4,9 +4,12 @@ import { ApiError } from "../../utils/api-error.js";
 import {
   cancelMyBooking,
   createBooking,
+  getManagerBooking,
   getMyBooking,
   getMyStats,
+  listManagerBookings,
   listMyBookings,
+  updateManagerBookingStatus,
 } from "./bookings.service.js";
 
 // requireAuth middleware user set kore - tai ekhane always thakbe.
@@ -62,4 +65,45 @@ export async function getMyBookingHandler(req: Request, res: Response) {
 export async function cancelMyBookingHandler(req: Request, res: Response) {
   const booking = await cancelMyBooking(currentUserId(req), String(req.params.id));
   res.status(200).json({ success: true, message: "Booking cancelled", data: booking });
+}
+
+// ================= Manager booking handlers =================
+
+// GET /api/v1/manager/bookings?status=&page=&limit=
+export async function getManagerBookings(req: Request, res: Response) {
+  const result = await listManagerBookings(currentManagerId(req), {
+    page: toPageNumber(req.query.page, 1),
+    limit: Math.min(20, toPageNumber(req.query.limit, 10)),
+    status: typeof req.query.status === "string" ? req.query.status : undefined,
+    eventsOnly: req.query.events === "true",
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Booking requests fetched",
+    data: result.items,
+    meta: result.meta,
+  });
+}
+
+// GET /api/v1/manager/bookings/:id
+export async function getManagerBookingHandler(req: Request, res: Response) {
+  const booking = await getManagerBooking(currentManagerId(req), String(req.params.id));
+  res.status(200).json({ success: true, message: "Booking fetched", data: booking });
+}
+
+// PATCH /api/v1/manager/bookings/:id/status  { status: "confirmed" | "rejected" | ... }
+export async function updateManagerBookingStatusHandler(req: Request, res: Response) {
+  const booking = await updateManagerBookingStatus(
+    currentManagerId(req),
+    String(req.params.id),
+    (req.body ?? {}).status
+  );
+  res.status(200).json({ success: true, message: "Booking status updated", data: booking });
+}
+
+// Manager module-er jonno - auth middleware user set kore.
+function currentManagerId(req: Request): string {
+  if (!req.authUser) throw ApiError.unauthorized();
+  return req.authUser.id;
 }

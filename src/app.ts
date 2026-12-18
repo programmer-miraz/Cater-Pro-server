@@ -3,6 +3,7 @@ import express, { type Request, type Response } from "express";
 import { config } from "./config.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
+import managerBookingRoutes from "./modules/bookings/bookings.manager.routes.js";
 import bookingRoutes from "./modules/bookings/bookings.routes.js";
 import healthRoutes from "./modules/health/health.routes.js";
 import managerPackageRoutes from "./modules/packages/packages.manager.routes.js";
@@ -28,6 +29,7 @@ export function createApp() {
   app.use(`${config.apiPrefix}/packages`, packageRoutes);
   app.use(`${config.apiPrefix}/manager/packages`, managerPackageRoutes);
   app.use(`${config.apiPrefix}/bookings`, bookingRoutes);
+  app.use(`${config.apiPrefix}/manager/bookings`, managerBookingRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
