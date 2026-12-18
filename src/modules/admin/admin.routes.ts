@@ -1,6 +1,8 @@
 import { Router } from "express";
 
 import { requireAuth, requireRole } from "../../middlewares/auth.js";
+import adminCategoryRoutes from "./admin-categories.routes.js";
+import adminPackageRoutes from "./admin-packages.routes.js";
 import {
   changeUserRole,
   getCustomers,
@@ -17,5 +19,10 @@ adminRoutes.get("/overview", getOverview);
 adminRoutes.get("/managers", getManagers);
 adminRoutes.get("/customers", getCustomers);
 adminRoutes.patch("/users/:id/role", changeUserRole);
+
+// Package approval/visibility management।
+adminRoutes.use("/packages", adminPackageRoutes);
+// Category CRUD।
+adminRoutes.use("/categories", adminCategoryRoutes);
 
 export default adminRoutes;

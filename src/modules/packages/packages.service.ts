@@ -22,6 +22,8 @@ export type CateringPackage = {
   managerId?: ObjectId;
   businessName?: string;
   visible: boolean;
+  // Admin approval workflow. Purono package-e field na thakle approved dhora hoy।
+  approvalStatus?: "pending" | "approved" | "rejected";
   createdAt: Date;
   updatedAt: Date;
 };
@@ -43,8 +45,17 @@ function escapeRegex(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// Public-e shudhu visible + admin-approved package dekhabe।
+// Purono package-e approvalStatus na thakle tader approved dhori।
+const approvedOrLegacy = {
+  $or: [
+    { approvalStatus: "approved" as const },
+    { approvalStatus: { $exists: false } },
+  ],
+};
+
 export async function listPackages(params: ListPackagesParams) {
-  const filter: Filter<CateringPackage> = { visible: { $ne: false } };
+  const filter: Filter<CateringPackage> = { visible: { $ne: false }, ...approvedOrLegacy };
 
   if (params.search) {
     filter.name = { $regex: escapeRegex(params.search), $options: "i" };
@@ -93,6 +104,7 @@ export async function getPackageById(id: string) {
   const found = await packages().findOne({
     _id: new ObjectId(id),
     visible: { $ne: false },
+    ...approvedOrLegacy,
   });
 
   if (!found) throw ApiError.notFound("Package not found");
@@ -219,6 +231,8 @@ export async function createManagerPackage(managerId: string, input: PackageInpu
     // managerId shudhu verified token theke - frontend theke na.
     managerId: new ObjectId(managerId),
     visible: true,
+    // Notun package admin approve korar age public-e dekhabe na।
+    approvalStatus: "pending",
     createdAt: now,
     updatedAt: now,
   };
@@ -256,16 +270,20 @@ export async function updateManagerPackage(
   packageId: string,
   input: PackageInput
 ) {
-  await findOwnedPackage(managerId, packageId);
+  const existing = await findOwnedPackage(managerId, packageId);
 
   const data = validatePackageInput(input, true);
   if (Object.keys(data).length === 0) {
     throw ApiError.badRequest("No fields to update");
   }
 
+  // Rejected package edit korle abar admin review-er jonno pending hoy।
+  const approvalReset =
+    existing.approvalStatus === "rejected" ? { approvalStatus: "pending" as const } : {};
+
   await packages().updateOne(
     { _id: new ObjectId(packageId), managerId: new ObjectId(managerId) },
-    { $set: { ...data, updatedAt: new Date() } }
+    { $set: { ...data, ...approvalReset, updatedAt: new Date() } }
   );
 
   return getManagerPackage(managerId, packageId);

@@ -170,6 +170,22 @@ async function seed() {
   }
 
   console.log(`[seed] packages: ${inserted} inserted, ${updated} updated`);
+
+  // Category collection-o vori kori (admin category page e dekhabe)।
+  const categories = db.collection("categories");
+  const categoryNames = [...new Set(packageSeeds.map((pkg) => pkg.category))];
+  let categoryInserted = 0;
+
+  for (const name of categoryNames) {
+    const result = await categories.updateOne(
+      { name },
+      { $setOnInsert: { name, createdAt: now, updatedAt: now } },
+      { upsert: true }
+    );
+    if (result.upsertedCount > 0) categoryInserted += 1;
+  }
+
+  console.log(`[seed] categories: ${categoryInserted} inserted (${categoryNames.length} total)`);
   await disconnectDB();
 }
 
