@@ -1,8 +1,10 @@
 import { Router } from "express";
 
 import { requireAuth, requireRole } from "../../middlewares/auth.js";
+import adminBookingRoutes from "./admin-bookings.routes.js";
 import adminCategoryRoutes from "./admin-categories.routes.js";
 import adminPackageRoutes from "./admin-packages.routes.js";
+import adminTransactionRoutes from "./admin-transactions.routes.js";
 import {
   changeUserRole,
   getCustomers,
@@ -24,5 +26,9 @@ adminRoutes.patch("/users/:id/role", changeUserRole);
 adminRoutes.use("/packages", adminPackageRoutes);
 // Category CRUD।
 adminRoutes.use("/categories", adminCategoryRoutes);
+// Sob booking (read-only monitoring)।
+adminRoutes.use("/bookings", adminBookingRoutes);
+// Sob transaction + revenue।
+adminRoutes.use("/transactions", adminTransactionRoutes);
 
 export default adminRoutes;
