@@ -1,24 +1,30 @@
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config.js";
+import { ApiError } from "../utils/api-error.js";
 
 // Express 5 error middleware: 4 ta argument thakte-i hobe.
-// Aikhane shudhu unexpected error handle kori.
 export function errorHandler(
   error: Error,
   _req: Request,
   res: Response,
   _next: NextFunction
 ): void {
-  const body: { success: boolean; message: string; stack?: string } = {
+  const isApiError = error instanceof ApiError;
+  const statusCode = isApiError ? error.statusCode : 500;
+  const message = isApiError ? error.message : "Internal server error";
+
+  const body: { success: boolean; message: string; details?: unknown; stack?: string } = {
     success: false,
-    message: "Internal server error",
+    message,
   };
 
+  if (isApiError && error.details !== undefined) body.details = error.details;
+
   // Production-e stack show kori na — security.
-  if (config.env === "development" && error.stack) {
+  if (!isApiError && config.env === "development" && error.stack) {
     body.stack = error.stack;
   }
 
-  console.error(error);
-  res.status(500).json(body);
+  if (!isApiError) console.error(error);
+  res.status(statusCode).json(body);
 }

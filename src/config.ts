@@ -18,4 +18,6 @@ export const config = Object.freeze({
   cors: {
     origin: process.env.CORS_ORIGIN ?? "http://localhost:3000",
   },
+  // Better Auth server - JWT verify korar jonno JWKS ekhane theke ashe.
+  betterAuthUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
 });

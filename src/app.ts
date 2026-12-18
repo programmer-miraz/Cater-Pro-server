@@ -3,7 +3,9 @@ import express, { type Request, type Response } from "express";
 import { config } from "./config.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
+import bookingRoutes from "./modules/bookings/bookings.routes.js";
 import healthRoutes from "./modules/health/health.routes.js";
+import packageRoutes from "./modules/packages/packages.routes.js";
 
 // Express app-ta aikhane banai. Server start/shutdown server.ts-e.
 export function createApp() {
@@ -16,12 +18,14 @@ export function createApp() {
   app.get("/", (_req: Request, res: Response) => {
     res.json({
       success: true,
-      message: "Cate-Pro API is running",
+      message: "Cate-Pro API is runningiausdhfdfhkljdfhdks",
       apiPrefix: config.apiPrefix,
     });
   });
 
   app.use(`${config.apiPrefix}/health`, healthRoutes);
+  app.use(`${config.apiPrefix}/packages`, packageRoutes);
+  app.use(`${config.apiPrefix}/bookings`, bookingRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
