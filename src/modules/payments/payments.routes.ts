@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import { requireAuth, requireRole } from "../../middlewares/auth.js";
-import { createCheckout, verifyPayment } from "./payments.controller.js";
+import { createCheckout, getMyTransactions, verifyPayment } from "./payments.controller.js";
 
 const paymentRoutes = Router();
 
@@ -10,5 +10,6 @@ paymentRoutes.use(requireAuth, requireRole("customer"));
 
 paymentRoutes.post("/checkout", createCheckout);
 paymentRoutes.post("/verify", verifyPayment);
+paymentRoutes.get("/my", getMyTransactions);
 
 export default paymentRoutes;

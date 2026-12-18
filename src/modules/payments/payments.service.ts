@@ -92,6 +92,32 @@ export async function createCheckoutSession(customerId: string, bookingId: unkno
   return { url: session.url, sessionId: session.id, amount, currency: config.stripe.currency };
 }
 
+// GET /payments/my - logged in customer-er nijer transaction history।
+export async function listMyTransactions(
+  customerId: string,
+  params: { page: number; limit: number }
+) {
+  const filter = { customerId: new ObjectId(customerId) };
+
+  const total = await transactions().countDocuments(filter);
+  const items = await transactions()
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .skip((params.page - 1) * params.limit)
+    .limit(params.limit)
+    .toArray();
+
+  return {
+    items,
+    meta: {
+      total,
+      page: params.page,
+      limit: params.limit,
+      totalPages: Math.max(1, Math.ceil(total / params.limit)),
+    },
+  };
+}
+
 // POST /payments/verify  { sessionId }
 // Webhook chara: Stripe theke session-ta sendiri ene jachai kori।
 export async function verifyCheckoutSession(customerId: string, sessionId: unknown) {
