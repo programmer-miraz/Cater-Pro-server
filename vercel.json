@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "echo \"Skipping tsc on Vercel - Vercel bundles the TypeScript function itself\"",
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
 }
