@@ -10,6 +10,7 @@ import adminRoutes from "./modules/admin/admin.routes.js";
 import assistantRoutes from "./modules/assistant/assistant.routes.js";
 import managerRoutes from "./modules/manager/manager.routes.js";
 import paymentRoutes from "./modules/payments/payments.routes.js";
+import reviewRoutes from "./modules/reviews/reviews.routes.js";
 import healthRoutes from "./modules/health/health.routes.js";
 import managerPackageRoutes from "./modules/packages/packages.manager.routes.js";
 import packageRoutes from "./modules/packages/packages.routes.js";
@@ -40,6 +41,7 @@ export function createApp() {
   app.use(`${config.apiPrefix}/admin`, adminRoutes);
   app.use(`${config.apiPrefix}/payments`, paymentRoutes);
   app.use(`${config.apiPrefix}/assistant`, assistantRoutes);
+  app.use(`${config.apiPrefix}/reviews`, reviewRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
