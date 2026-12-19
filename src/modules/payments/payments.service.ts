@@ -84,7 +84,8 @@ export async function createCheckoutSession(customerId: string, bookingId: unkno
     },
     client_reference_id: String(booking._id),
     // Stripe {CHECKOUT_SESSION_ID} nije replace kore dey।
-    success_url: `${config.clientUrl}/dashboard/customer/bookings/${booking._id}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+    // Success hole dedicated success page-e jabe।
+    success_url: `${config.clientUrl}/dashboard/customer/payments/success?session_id={CHECKOUT_SESSION_ID}&booking_id=${booking._id}`,
     cancel_url: `${config.clientUrl}/dashboard/customer/bookings/${booking._id}?payment=cancelled`,
   });
 
