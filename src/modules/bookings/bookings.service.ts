@@ -280,13 +280,28 @@ export async function listManagerBookings(
     filter.status = params.status as BookingStatus;
   }
 
-  const total = await bookings().countDocuments(filter);
-  const items = await bookings()
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .skip((params.page - 1) * params.limit)
-    .limit(params.limit)
-    .toArray();
+  const [total, items, grouped] = await Promise.all([
+    bookings().countDocuments(filter),
+    bookings()
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .toArray(),
+    // Filter tab-er status-wise count (nijer package-er booking)।
+    bookings()
+      .aggregate<{ _id: string; count: number }>([
+        { $match: { packageId: { $in: packageIds } } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+
+  const counts: Record<string, number> = { all: 0 };
+  for (const row of grouped) {
+    counts[row._id] = row.count;
+    counts.all += row.count;
+  }
 
   return {
     items: await attachCustomerInfo(items),
@@ -295,6 +310,7 @@ export async function listManagerBookings(
       page: params.page,
       limit: params.limit,
       totalPages: Math.max(1, Math.ceil(total / params.limit)),
+      counts,
     },
   };
 }

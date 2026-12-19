@@ -99,13 +99,27 @@ export async function listAdminBookings(params: {
     ];
   }
 
-  const total = await bookings().countDocuments(filter);
-  const items = await bookings()
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .skip((params.page - 1) * params.limit)
-    .limit(params.limit)
-    .toArray();
+  const [total, items, grouped] = await Promise.all([
+    bookings().countDocuments(filter),
+    bookings()
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .toArray(),
+    // Filter tab-e status-wise count dekhai (sob booking-er upor)।
+    bookings()
+      .aggregate<{ _id: string; count: number }>([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+
+  const counts: Record<string, number> = { all: 0 };
+  for (const row of grouped) {
+    counts[row._id] = row.count;
+    counts.all += row.count;
+  }
 
   return {
     items: await enrich(items),
@@ -114,6 +128,7 @@ export async function listAdminBookings(params: {
       page: params.page,
       limit: params.limit,
       totalPages: Math.max(1, Math.ceil(total / params.limit)),
+      counts,
     },
   };
 }

@@ -115,13 +115,27 @@ export async function listAdminTransactions(params: {
     filter.$or = [{ transactionId: regex }, { paymentIntentId: regex }];
   }
 
-  const total = await transactions().countDocuments(filter);
-  const items = await transactions()
-    .find(filter)
-    .sort({ createdAt: -1 })
-    .skip((params.page - 1) * params.limit)
-    .limit(params.limit)
-    .toArray();
+  const [total, items, grouped] = await Promise.all([
+    transactions().countDocuments(filter),
+    transactions()
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .skip((params.page - 1) * params.limit)
+      .limit(params.limit)
+      .toArray(),
+    // Filter tab-er status-wise count।
+    transactions()
+      .aggregate<{ _id: string; count: number }>([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ])
+      .toArray(),
+  ]);
+
+  const counts: Record<string, number> = { all: 0 };
+  for (const row of grouped) {
+    counts[row._id] = row.count;
+    counts.all += row.count;
+  }
 
   return {
     items: await enrich(items),
@@ -130,6 +144,7 @@ export async function listAdminTransactions(params: {
       page: params.page,
       limit: params.limit,
       totalPages: Math.max(1, Math.ceil(total / params.limit)),
+      counts,
     },
   };
 }
