@@ -5,6 +5,7 @@ import { errorHandler } from "./middlewares/error-handler.js";
 import { notFoundHandler } from "./middlewares/not-found.js";
 import managerBookingRoutes from "./modules/bookings/bookings.manager.routes.js";
 import bookingRoutes from "./modules/bookings/bookings.routes.js";
+import contactRoutes from "./modules/contact/contact.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
 import managerRoutes from "./modules/manager/manager.routes.js";
 import paymentRoutes from "./modules/payments/payments.routes.js";
@@ -32,6 +33,7 @@ export function createApp() {
   app.use(`${config.apiPrefix}/packages`, packageRoutes);
   app.use(`${config.apiPrefix}/manager/packages`, managerPackageRoutes);
   app.use(`${config.apiPrefix}/bookings`, bookingRoutes);
+  app.use(`${config.apiPrefix}/contact`, contactRoutes);
   app.use(`${config.apiPrefix}/manager/bookings`, managerBookingRoutes);
   app.use(`${config.apiPrefix}/manager`, managerRoutes);
   app.use(`${config.apiPrefix}/admin`, adminRoutes);
