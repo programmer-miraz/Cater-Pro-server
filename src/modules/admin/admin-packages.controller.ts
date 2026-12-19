@@ -6,6 +6,7 @@ import {
   listAdminPackages,
   setPackageApproval,
   setPackageVisibility,
+  updateAdminPackage,
 } from "./admin-packages.service.js";
 
 function toNumber(value: unknown): number | undefined {
@@ -37,6 +38,12 @@ export async function getPackages(req: Request, res: Response) {
 export async function getPackage(req: Request, res: Response) {
   const found = await getAdminPackage(String(req.params.id));
   res.status(200).json({ success: true, message: "Package fetched", data: found });
+}
+
+// PATCH /api/v1/admin/packages/:id  (full/partial field edit)
+export async function updatePackage(req: Request, res: Response) {
+  const updated = await updateAdminPackage(String(req.params.id), req.body ?? {});
+  res.status(200).json({ success: true, message: "Package updated", data: updated });
 }
 
 // PATCH /api/v1/admin/packages/:id/approval  { approval: "approved" | "rejected" }

@@ -15,6 +15,7 @@ export type AdminUser = {
   role?: string;
   createdAt?: Date;
   emailVerified?: boolean;
+  disabled?: boolean;
 };
 
 export type UserRole = "customer" | "manager" | "admin";
@@ -88,6 +89,8 @@ export async function getAdminOverview() {
     completedBookings: byStatus.completed ?? 0,
     totalRevenue: revenue[0]?.total ?? 0,
     successfulTransactions: revenue[0]?.count ?? 0,
+    // Chart-er jonno status distribution।
+    bookingStatusCounts: byStatus,
     recentBookings: await attachCustomerInfo(recent),
   };
 }
@@ -118,6 +121,60 @@ export async function listUsersByRole(role: UserRole, search?: string) {
 
   const result = await users().find(filter).sort({ createdAt: -1 }).toArray();
   return result.map(toSafeUser);
+}
+
+// User details page - info + associated packages/bookings count।
+export async function getAdminUserDetails(userId: string) {
+  if (!ObjectId.isValid(userId)) throw ApiError.badRequest("Invalid user id");
+
+  const user = await users().findOne({ _id: new ObjectId(userId) });
+  if (!user) throw ApiError.notFound("User not found");
+
+  const role = (user.role ?? "customer").toLowerCase();
+  const db = getDb();
+
+  let packageCount = 0;
+  let bookingCount = 0;
+
+  if (role === "manager") {
+    const packageIds = (
+      await db.collection("packages").find({ managerId: user._id }).project({ _id: 1 }).toArray()
+    ).map((pkg) => pkg._id);
+    packageCount = packageIds.length;
+    bookingCount = await db.collection("bookings").countDocuments({ packageId: { $in: packageIds } });
+  } else {
+    bookingCount = await db.collection("bookings").countDocuments({ customerId: user._id });
+  }
+
+  return {
+    ...toSafeUser(user),
+    disabled: Boolean(user.disabled),
+    packageCount,
+    bookingCount,
+  };
+}
+
+// Manager account activate/deactivate (assignment-er part)।
+export async function setManagerDisabled(adminId: string, userId: string, disabled: unknown) {
+  if (!ObjectId.isValid(userId)) throw ApiError.badRequest("Invalid user id");
+
+  // Admin nijer account bondho korte parbe na।
+  if (userId === adminId) throw ApiError.badRequest("You cannot change your own account status");
+
+  if (typeof disabled !== "boolean") {
+    throw ApiError.badRequest("disabled must be true or false");
+  }
+
+  const target = await users().findOne({ _id: new ObjectId(userId) });
+  if (!target) throw ApiError.notFound("User not found");
+
+  if ((target.role ?? "customer").toLowerCase() !== "manager") {
+    throw ApiError.badRequest("Only manager accounts can be activated or deactivated");
+  }
+
+  await users().updateOne({ _id: target._id }, { $set: { disabled, updatedAt: new Date() } });
+
+  return { id: userId, disabled };
 }
 
 const ALLOWED_ROLES: UserRole[] = ["customer", "manager", "admin"];

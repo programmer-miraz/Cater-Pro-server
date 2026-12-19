@@ -7,9 +7,11 @@ import adminPackageRoutes from "./admin-packages.routes.js";
 import adminTransactionRoutes from "./admin-transactions.routes.js";
 import {
   changeUserRole,
+  changeUserStatus,
   getCustomers,
   getManagers,
   getOverview,
+  getUserDetails,
 } from "./admin.controller.js";
 
 const adminRoutes = Router();
@@ -21,6 +23,8 @@ adminRoutes.get("/overview", getOverview);
 adminRoutes.get("/managers", getManagers);
 adminRoutes.get("/customers", getCustomers);
 adminRoutes.patch("/users/:id/role", changeUserRole);
+adminRoutes.get("/users/:id", getUserDetails);
+adminRoutes.patch("/users/:id/status", changeUserStatus);
 
 // Package approval/visibility management।
 adminRoutes.use("/packages", adminPackageRoutes);

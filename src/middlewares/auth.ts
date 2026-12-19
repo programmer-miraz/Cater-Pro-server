@@ -36,6 +36,7 @@ type StoredUser = {
   email?: string;
   image?: string | null;
   role?: string;
+  disabled?: boolean;
 };
 
 // Token-er sub (user id) diye MongoDB theke asol user ber kori.
@@ -70,6 +71,11 @@ export async function requireAuth(
 
     const user = await findUserById(userId);
     if (!user) throw ApiError.unauthorized("User not found");
+
+    // Admin deactivate kora account kokhono API use korte parbe na।
+    if (user.disabled) {
+      throw ApiError.forbidden("Your account has been disabled. Please contact support.");
+    }
 
     req.authUser = {
       id: userId,

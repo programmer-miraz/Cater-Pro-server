@@ -215,7 +215,8 @@ function asMenuItems(value: unknown): MenuItem[] {
 }
 
 // Manager theke asha data validate kori - kono extra field database-e jay na.
-function validatePackageInput(input: PackageInput, partial = false): ValidatedPackage {
+// Admin package edit-o ei same validation use kore.
+export function validatePackageInput(input: PackageInput, partial = false): ValidatedPackage {
   const data: ValidatedPackage = {};
 
   const has = (key: keyof PackageInput) => input[key] !== undefined;

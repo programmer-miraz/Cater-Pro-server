@@ -2,7 +2,11 @@ import { ObjectId, type Filter, type Sort } from "mongodb";
 
 import { getDb } from "../../db/mongo.js";
 import { ApiError } from "../../utils/api-error.js";
-import type { CateringPackage } from "../packages/packages.service.js";
+import {
+  validatePackageInput,
+  type CateringPackage,
+  type PackageInput,
+} from "../packages/packages.service.js";
 
 const packages = () => getDb().collection<CateringPackage>("packages");
 
@@ -136,6 +140,22 @@ export async function setPackageVisibility(packageId: string, visible: unknown) 
   const result = await packages().updateOne(
     { _id: new ObjectId(packageId) },
     { $set: { visible, updatedAt: new Date() } }
+  );
+
+  if (result.matchedCount === 0) throw ApiError.notFound("Package not found");
+  return getAdminPackage(packageId);
+}
+
+// Admin package edit - manager-er moto same validation hoy।
+export async function updateAdminPackage(packageId: string, input: PackageInput) {
+  if (!ObjectId.isValid(packageId)) throw ApiError.badRequest("Invalid package id");
+
+  const data = validatePackageInput(input, true);
+  if (Object.keys(data).length === 0) throw ApiError.badRequest("No fields to update");
+
+  const result = await packages().updateOne(
+    { _id: new ObjectId(packageId) },
+    { $set: { ...data, updatedAt: new Date() } }
   );
 
   if (result.matchedCount === 0) throw ApiError.notFound("Package not found");

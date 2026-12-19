@@ -1,7 +1,13 @@
 import type { Request, Response } from "express";
 
 import { ApiError } from "../../utils/api-error.js";
-import { getAdminOverview, listUsersByRole, updateUserRole } from "./admin.service.js";
+import {
+  getAdminOverview,
+  getAdminUserDetails,
+  listUsersByRole,
+  setManagerDisabled,
+  updateUserRole,
+} from "./admin.service.js";
 
 function currentAdminId(req: Request): string {
   if (!req.authUser) throw ApiError.unauthorized();
@@ -41,4 +47,24 @@ export async function changeUserRole(req: Request, res: Response) {
   );
 
   res.status(200).json({ success: true, message: "User role updated", data: updated });
+}
+
+// GET /api/v1/admin/users/:id
+export async function getUserDetails(req: Request, res: Response) {
+  const details = await getAdminUserDetails(String(req.params.id));
+  res.status(200).json({ success: true, message: "User details fetched", data: details });
+}
+
+// PATCH /api/v1/admin/users/:id/status  { disabled: boolean }
+export async function changeUserStatus(req: Request, res: Response) {
+  const result = await setManagerDisabled(
+    currentAdminId(req),
+    String(req.params.id),
+    (req.body ?? {}).disabled
+  );
+  res.status(200).json({
+    success: true,
+    message: result.disabled ? "Manager account deactivated" : "Manager account activated",
+    data: result,
+  });
 }
