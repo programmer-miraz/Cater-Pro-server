@@ -28,4 +28,8 @@ export const config = Object.freeze({
     // Stripe BDT support kore na - tai default USD. Chaile .env-e STRIPE_CURRENCY set koro.
     currency: process.env.STRIPE_CURRENCY ?? "usd",
   },
+  gemini: {
+    apiKey: process.env.GEMINI_API_KEY ?? "",
+    model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
+  },
 });
