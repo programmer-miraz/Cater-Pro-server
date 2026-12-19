@@ -95,7 +95,7 @@ async function sendContactEmail(doc: ContactMessage): Promise<void> {
         from: "CaterPro Contact <onboarding@resend.dev>",
         to: [receiver],
         reply_to: doc.email,
-        subject: `[CaterPro Contact] ${doc.subject}`,
+        subject: `CaterPro Contact`,
         html: `
           <h2>New contact message</h2>
           <p><strong>From:</strong> ${escapeHtml(doc.name)} &lt;${escapeHtml(doc.email)}&gt;</p>
