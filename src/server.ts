@@ -1,3 +1,6 @@
+
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { config } from "./config.js";
