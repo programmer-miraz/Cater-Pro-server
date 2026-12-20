@@ -15,7 +15,7 @@ import healthRoutes from "./modules/health/health.routes.js";
 import managerPackageRoutes from "./modules/packages/packages.manager.routes.js";
 import packageRoutes from "./modules/packages/packages.routes.js";
 
-// Express app-ta aikhane banai. Server start/shutdown server.ts-e.
+
 export function createApp() {
   const app = express();
 
