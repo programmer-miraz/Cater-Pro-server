@@ -1,7 +1,13 @@
-// Vercel serverless entry point.
-// Ekhane app.listen chalbe na - Vercel nijei handler hisebe app take use kore।
-import { createApp } from "../src/app.js";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
-const app = createApp();
+import app from "../src/app.js";
+import { connectDB } from "../src/db/mongo.js";
 
-export default app;
+// Vercel serverless entry:
+// - cold start-e ekbar MongoDB connect hoy (warm instance-e cache thake)
+// - tarpor Express app request handle kore
+// - app.listen ekhane cholbe na
+export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  await connectDB();
+  (app as unknown as (req: IncomingMessage, res: ServerResponse) => void)(req, res);
+}

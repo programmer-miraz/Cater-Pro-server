@@ -48,3 +48,7 @@ export function createApp() {
 
   return app;
 }
+
+// Vercel-er Express preset default export khuje pai - tai ready app-o export kori।
+// (listen kori na - server.ts-i listen kore।)
+export default createApp();
